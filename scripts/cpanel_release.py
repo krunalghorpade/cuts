@@ -88,7 +88,9 @@ def route_block(commit):
     return "\n".join([
         BEGIN,
         "RewriteEngine On",
-        "RewriteRule ^(art|models)/(.+)$ " + ENDPOINT + "/releases/" + commit + "/$1/$2 [R=302,L]",
+        # THE_REQUEST retains encoded slashes, punctuation and spaces in media filenames.
+        'RewriteCond %{THE_REQUEST} "^[^ ]+ +(/(?:art|models)/[^? ]+)"',
+        "RewriteRule ^(?:art|models)/ " + ENDPOINT + "/releases/" + commit + "%1 [R=302,NE,L]",
         "RewriteRule ^\\.well-known/cuts-release\\.json$ " + site + "/cuts-release.json [END]",
         "RewriteRule ^$ " + site + "/index.html [END]",
         "RewriteCond %{REQUEST_URI} !^/\\.",
