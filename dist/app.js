@@ -759,7 +759,7 @@ function updateLift(dt){
 }
 let roomFrameValid=false;
 function animate(){
-  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.15);
+  requestAnimationFrame(animate);const elapsed=clock.getDelta(),dt=Math.min(elapsed,.15);
   updateLift(dt);
   if(active&&!uiOpen){
     for(const door of interior.doors)door.update(dt,level,camera.position.x,camera.position.z);
@@ -767,7 +767,7 @@ function animate(){
   if(active&&!uiOpen&&intro.classList.contains('hidden')){yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0))*dt*1.55;pitch=clamp(pitch+((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0))*dt*1.3,-1.28,1.28);if(!elevator.riding)updateMovement(dt);camera.rotation.y=yaw;camera.rotation.x=pitch;camera.updateMatrixWorld();updateFocus();}
   const now=performance.now(),stamp=Date.now(),solar=solarAt(stamp);
   const touring=!hasEntered&&!uiOpen&&!intro.classList.contains('hidden');
-  const shot=touring?tour.update(dt):null;
+  const shot=touring?tour.update(elapsed):null;
   const view=shot?tour.camera:camera;
   if(shot){
     interior.floors.forEach((group,index)=>{group.visible=index===shot.floor-1;});

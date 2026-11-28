@@ -7,6 +7,7 @@ const smooth=(a,b,x)=>{const v=Math.max(0,Math.min(1,(x-a)/(b-a)));return v*v*(3
 const footprint=rooms.filter(r=>r.floor===1).map(r=>r.bounds).concat([stair,lift]);
 const contains=(r,x,z,pad=0)=>x>r[0]-pad&&x<r[2]+pad&&z>r[1]-pad&&z<r[3]+pad;
 const pool=[-8.7,-20.5,.75,-15.8];
+const porchSupport=[7.12,-12.745,7.36,-10.095];
 const beds=[[7.6,-21.3,11.7,-19.75],[10.1,-15.5,15.1,-12.85],[-11.7,-13.45,-6.9,-12.02],[-9.5,-22.8,-3.9,-21.65],[17.5,-3.5,21.5,-1.9],[-17.9,3.6,-15.3,6.8],[3.5,12.5,7.3,14.1]];
 const trees=[[12.4,-14.18,5.15],[-13.1,-18.1,6.1],[-16.8,1.2,6.5],[16.9,5.0,5.8],[3.6,15.7,6.4],[21,-12.5,6.2],[-10.5,17.6,5.1],[-2.6,-30.1,4.2]];
 function mountain(x,z){
@@ -22,7 +23,7 @@ export function gardenGround(x,z){
  if(!isGarden(x,z))return null;
  const threshold=x>4.08&&x<6&&z>=-10.2&&z<=-8.97;
  if(!threshold&&footprint.some(b=>contains(b,x,z,.32)))return null;
- if(contains(pool,x,z,.20)||beds.some(b=>contains(b,x,z,.16))||trees.some(([a,b])=>Math.hypot(a-x,b-z)<.33))return null;
+ if(contains(porchSupport,x,z,.22)||contains(pool,x,z,.20)||beds.some(b=>contains(b,x,z,.16))||trees.some(([a,b])=>Math.hypot(a-x,b-z)<.33))return null;
  if(x>3.52&&x<6.56&&z>=-28&&z<-9)return .025;
  return mountain(x,z);
 }
@@ -48,10 +49,15 @@ const shadeFragment=`
  vec3 directColor=mix(vec3(1.04,1.,.93),vec3(1.24,.81,.54),gardenWarm);
  float wash=exp(-.52*length(P-vec3(4.95,2.55,-10.05)))+.35*exp(-.4*length(P-vec3(12.,1.5,-12.2)));
  float waterGlow=exp(-.42*abs(P.z+17.5)-.26*abs(P.x+4.)-.65*abs(P.y))*.34;
+ if(P.z < -12. && P.z > -29. && P.y < 1.2){
+  vec2 da=P.xz-vec2(3.12,-25.2),db=P.xz-vec2(6.94,-22.1),dc=P.xz-vec2(3.12,-18.1),dd=P.xz-vec2(6.94,-15.35);
+  float nearest=min(min(dot(da,da),dot(db,db)),min(dot(dc,dc),dot(dd,dd)));
+  wash+=.65*exp(-.77*sqrt(nearest));
+ }
  vec3 lamps=(vec3(1.6,.88,.36)*wash+vec3(.17,.55,.70)*waterGlow)*(1.-gardenDay);
  diffuseColor.rgb*=ambient*skyLight+direct*(1.-.82*shade)*directColor*1.65+lamps;
- float haze=1.-exp(-max(0.,length(cameraPosition-P)-24.)*.0058);
- diffuseColor.rgb=mix(diffuseColor.rgb,gardenHorizon,haze*.85);
+ float haze=1.-exp(-max(0.,length(cameraPosition-P)-24.)*.0035);
+ diffuseColor.rgb=mix(diffuseColor.rgb,gardenHorizon,haze*.72);
 `;
 function makeSky(group,uniforms){
  const vertexShader=`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -74,7 +80,7 @@ function makeSky(group,uniforms){
  #include <colorspace_fragment>
  }`;
  const sky=new T.Mesh(new T.SphereGeometry(244,40,20),new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.BackSide,depthWrite:false,fog:false}));
- sky.name='Hill country sky';sky.renderOrder=-50;sky.frustumCulled=false;group.add(sky);
+ sky.name='Hill country sky';sky.renderOrder=22;sky.frustumCulled=false;group.add(sky);
 }
 export function installHilltop(scene){
  const group=new T.Group();group.name='Hilltop house and grounds';group.userData.exterior=true;scene.add(group);
@@ -82,7 +88,7 @@ export function installHilltop(scene){
  makeSky(group,uniforms);
  const loader=new T.TextureLoader();
  function repeat(name){const m=loader.load(new URL('./art/'+name,import.meta.url).href);m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=4;return m;}
- function finish(color,map,metres=2,extra={}){
+ function finish(color,map,metres=2,extra={},projected=true){
   const m=new T.MeshBasicMaterial({color,map:map||null,fog:false,...extra});
   m.onBeforeCompile=s=>{
    Object.assign(s.uniforms,uniforms);
@@ -95,18 +101,27 @@ export function installHilltop(scene){
     vec3 squares=vec3(dot(shellModel[0].xyz,shellModel[0].xyz),dot(shellModel[1].xyz,shellModel[1].xyz),dot(shellModel[2].xyz,shellModel[2].xyz));
     gardenNormal=normalize(mat3(shellModel)*(normal/max(vec3(.00001),squares)));
     #include <project_vertex>`);
-   s.fragmentShader=vertexVaryings+lighting+s.fragmentShader.replace('#include <map_fragment>',map?`
+   s.fragmentShader=vertexVaryings+lighting+s.fragmentShader.replace('#include <map_fragment>',map&&projected?`
     vec3 axis=abs(normalize(gardenNormal));
     vec2 projected=axis.y>.68?gardenPoint.xz:(axis.x>axis.z?vec2(gardenPoint.z,gardenPoint.y):gardenPoint.xy);
     diffuseColor*=texture2D(map,projected/`+metres.toFixed(3)+');\n':'#include <map_fragment>').replace('#include <color_fragment>','#include <color_fragment>\n'+shadeFragment);
-  };m.customProgramCacheKey=()=>'hilltop-v2-'+(map?metres:'solid');return m;
+  };m.customProgramCacheKey=()=>'hilltop-v2-'+(map?(projected?metres:'uv'):'solid');return m;
  }
  const concrete=repeat('exterior-concrete.webp'),wood=repeat('cinema-walnut.webp');
  const mat={wall:finish('#e3e2d8',concrete,2.52),fascia:finish('#c4c5ba',concrete,1.27),stone:finish('#cdc4b9',repeat('basalt.webp'),2.32),wood:finish('#eabf92',wood,2.4),slate:finish('#c9cbc2',repeat('cinema-slate.webp'),1.5),
-  dark:finish('#353c38'),pale:finish('#cec8b7'),metal:finish('#81908b'),soil:finish('#484637'),moss:finish('#687e51'),pv:finish('#263a4b'),pvLine:finish('#758a95'),bark:finish('#8c7c68',wood,.94),pane:finish('#87a699',null,2,{transparent:true,opacity:.76,depthWrite:false}),bulb:new T.MeshBasicMaterial({color:'#ffd58c',fog:false,toneMapped:false}),leaf:finish('#ffffff',null,2,{side:T.DoubleSide,vertexColors:true}),blade:finish('#ffffff',null,2,{side:T.DoubleSide,vertexColors:true})};
+  forest:finish('#ffffff',repeat('hill-trees.webp'),1,{alphaTest:.46,side:T.DoubleSide},false),dark:finish('#353c38'),pale:finish('#cec8b7'),metal:finish('#81908b'),soil:finish('#484637'),moss:finish('#687e51'),pv:finish('#263a4b'),pvLine:finish('#758a95'),bark:finish('#655849',concrete,.63),pane:finish('#87a699',null,2,{transparent:true,opacity:.76,depthWrite:false}),bulb:new T.MeshBasicMaterial({color:'#ffd58c',fog:false,toneMapped:false}),leaf:finish('#ffffff',null,2,{side:T.DoubleSide,vertexColors:true}),blade:finish('#ffffff',null,2,{side:T.DoubleSide,vertexColors:true})};
  const unit=new T.BoxGeometry(),rod=new T.CylinderGeometry(1,1,1,8),batches=new Map(),dummy=new T.Object3D();
+ // Keep distant forest, meadow and garden foliage in cullable patches for indoor and mobile views.
+ const patches=new Map();
+ function patchAt(x,z){
+  const angle=(Math.atan2(z,x)+Math.PI)/TAU;
+  const id=Math.min(7,Math.floor(angle*8))+(Math.hypot(x,z)>48?8:0);
+  if(!patches.has(id)){const patch=new T.Group();group.add(patch);patches.set(id,patch);}
+  return patches.get(id);
+ }
  const upperGlass=new T.Group();upperGlass.name='Upper storey exterior glass';group.add(upperGlass);
  function instance(geometry,material,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,color=null,target=group){
+  if(material===mat.blade||material===mat.leaf||material===mat.bark||material===mat.forest)target=patchAt(x,z);
   if(!batches.has(target))batches.set(target,new Map());const gs=batches.get(target);
   if(!gs.has(geometry))gs.set(geometry,new Map());const ms=gs.get(geometry);
   if(!ms.has(material))ms.set(material,[]);
@@ -118,15 +133,15 @@ export function installHilltop(scene){
  }
  function terrain(){
   const pos=[0,mountain(0,0),0],colors=[],idx=[],sectors=128,rings=86;
-  const olive=new T.Color('#99a169'),forest=new T.Color('#476d4d'),hill=new T.Color('#69836b'),c=new T.Color();
-  function swatch(x,z){const v=.42+Math.sin(.10*x+.033*z)*.12+Math.cos(.14*z-.07*x)*.09+Math.sin(x*.37)*Math.cos(z*.32)*.05+random()*.13;c.copy(olive).lerp(forest,v).lerp(hill,smooth(38,100,Math.hypot(x,z))*.65);colors.push(c.r,c.g,c.b);}
+  const olive=new T.Color('#e5e4c2'),forest=new T.Color('#a1b68b'),hill=new T.Color('#80957e'),c=new T.Color();
+  function swatch(x,z){const v=.42+Math.sin(.10*x+.033*z)*.12+Math.cos(.14*z-.07*x)*.09+Math.sin(x*.37)*Math.cos(z*.32)*.05+random()*.13;c.copy(olive).lerp(forest,v).lerp(hill,smooth(35,88,Math.hypot(x,z))*(.55+.33*Math.sin(x*.035+z*.052)+.14*Math.cos(z*.063-x*.029)));colors.push(c.r,c.g,c.b);}
   swatch(0,0);
   for(let j=1;j<=rings;j++)for(let i=0;i<sectors;i++){
    const radius=233*Math.pow(j/rings,1.55),a=TAU*i/sectors,x=radius*Math.cos(a),z=radius*Math.sin(a);pos.push(x,mountain(x,z),z);swatch(x,z);
    const b=1+(j-1)*sectors+i,n=1+(j-1)*sectors+(i+1)%sectors;
    if(j===1)idx.push(0,n,b);else idx.push(b-sectors,n,b,b-sectors,n-sectors,n);
   }
-  const mesh=new T.Mesh(geo(pos,colors,idx),finish('#fff',null,2,{vertexColors:true}));mesh.name='Meadow and surrounding ridgelines';group.add(mesh);
+  const mesh=new T.Mesh(geo(pos,colors,idx),finish('#fff',repeat('hill-meadow.webp'),1.84,{vertexColors:true}));mesh.name='Meadow and surrounding ridgelines';group.add(mesh);
  }
  terrain();
  // Clad only the outside of each storey's footprint, leaving each authored aperture clear.
@@ -267,12 +282,12 @@ export function installHilltop(scene){
  }
  function leafSpray(){
   const p=[],c=[],idx=[],palette=['#4e753e','#769444','#98ac55','#6d823b','#8c9e50','#547d43'];
-  for(let j=0;j<64;j++){
+  for(let j=0;j<37;j++){
    const angle=random()*TAU,theta=Math.acos(random()*2-1),dist=Math.cbrt(random());
    const x=dist*Math.sin(theta)*Math.cos(angle),y=dist*Math.cos(theta)*.53,z=dist*Math.sin(theta)*Math.sin(angle);
    const twig=angle+(random()-.5)*2,span=.18+random()*.33,half=.032+random()*.043;
-   for(let k=0;k<7;k++){
-    const t=k/7,side=k%2===0?-1:1,az=twig+side*(.45+random()*.66),len=.12+random()*.11;
+   for(let k=0;k<5;k++){
+    const t=k/5,side=k%2===0?-1:1,az=twig+side*(.45+random()*.66),len=.12+random()*.11;
     const X=x+Math.cos(twig)*span*t,Z=z+Math.sin(twig)*span*t,Y=y+Math.sin(t*2)*.065;
     const dx=Math.cos(az),dz=Math.sin(az),tilt=(random()-.6)*len,base=p.length/3;
     p.push(X,Y,Z,X+dx*len*.49-dz*half,Y+tilt*.42,Z+dz*len*.49+dx*half,
@@ -301,30 +316,26 @@ export function installHilltop(scene){
   }
  }
  for(const [x,z,h] of trees)broadleaf(x,z,h);
- // Low-poly distant crowns share geometry. Irregular tiers and several hues survive at the skyline.
- function forestCrown(conifer){
-  const p=[],c=[],idx=[],sides=9;
-  for(let b=0;b<(conifer?4:5);b++){
-   const a=b*2.4,offset=conifer?.06:b===4?0:.23;
-   const x=Math.cos(a)*offset,z=Math.sin(a)*offset;
-   const y=conifer?.24+b*.15:.42+.12*random()+(b===4?.17:0);
-   const w=(conifer?.33-.055*b:.23+random()*.12),h=conifer?.40:.40+random()*.10,start=p.length/3;
-   for(let j=0;j<3;j++)for(let k=0;k<sides;k++){
-    const ang=k*TAU/sides+(j===1?.17:0),r=w*[.87,1.04,.04][j]*(.82+random()*.22);
-    p.push(x+Math.cos(ang)*r,y+[0,.17,1][j]*h+(random()-.5)*.05,z+Math.sin(ang)*r);
-    colorArray(c,conifer?'#486449':'#627f4f',[.56,.86,1.07][j]*(.84+random()*.19));
-    if(j<2){const v=start+j*sides+k,n=start+j*sides+(k+1)%sides;idx.push(v,n+sides,n,v,v+sides,n+sides);}
-   }
+ // Crossed cutouts preserve fine branch silhouettes on distant hills at four triangles per tree.
+ function forestCrown(index){
+  const p=[],uv=[],n=[],tri=[];
+  for(let j=0;j<2;j++){
+   const dx=j===0?.52:0,dz=j===0?0:.52;
+   p.push(-dx,0,-dz,dx,0,dz,dx,1,dz,-dx,1,-dz);
+   const u=index*.5;
+   uv.push(u,0,u+.5,0,u+.5,1,u,1);
+   for(let k=0;k<4;k++)n.push(0,1,0);
+   const b=j*4;tri.push(b,b+1,b+2,b,b+2,b+3);
   }
-  return geo(p,c,idx);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(tri);return g;
  }
- const crowns=[forestCrown(false),forestCrown(true)];
- for(let i=0;i<2250;i++){
+ const crowns=[forestCrown(0),forestCrown(1)];
+ for(let i=0;i<3650;i++){
   const a=random()*TAU,r=34+Math.sqrt(random())*156,x=r*Math.cos(a),z=r*Math.sin(a),h=3.2+random()*5.1;
   const forestDensity=Math.sin(x*.035+z*.052)+.62*Math.cos(z*.063-x*.029);
   if(r<51&&forestDensity<.5||forestDensity<-.88&&random()>.18)continue;
-  const s=h*(.68+random()*.33),t=forestDensity>.32&&random()>.29?0:1;
-  instance(crowns[t],mat.leaf,x,mountain(x,z)-.15,z,s,h,s,0,random()*TAU);
+  const s=h*(.87+random()*.45),t=forestDensity>.32&&random()>.29?0:1;
+  instance(crowns[t],mat.forest,x,mountain(x,z)-.15,z,s,h,s,0,random()*TAU);
  }
  // Soft contact at the base of planted canopies and at the facade reads even under diffuse sky.
  const c=document.createElement('canvas');c.width=c.height=64;

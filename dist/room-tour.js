@@ -39,7 +39,7 @@ export function createRoomTour(load,veil,preferred){
   load(roomById.get(current[0]).floor).then(()=>{firstReady=true;}).catch(()=>{firstReady=true;});
   function update(dt){
     const still=reduced.matches;
-    if(firstReady&&!document.hidden)elapsed+=dt;
+    if(firstReady&&!document.hidden)elapsed+=Math.min(dt,1);
     if(!still&&elapsed>=nextAttempt&&!upcoming){nextAttempt=elapsed+3;queue();}
     if(!still && elapsed>=duration && ready){
       current=upcoming;upcoming=null;ready=false;elapsed=0;nextAttempt=3;
