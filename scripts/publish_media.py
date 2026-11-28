@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -104,5 +105,27 @@ def main():
     print(f"{commit}: {uploaded} new R2 objects, {len(uploads) - uploaded} reused, release ready.")
 
 
+def verify_cpanel():
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    for attempt in range(50):
+        result = call("live", {"commit": commit})
+        if result.get("live") is True:
+            print("cPanel and both R2 media routes are serving " + commit, flush=True)
+            return
+        if attempt % 4 == 0:
+            print("Waiting for cPanel:", result, flush=True)
+        latest = subprocess.check_output(["git", "ls-remote", "origin", "refs/heads/main"], cwd=ROOT, text=True).split()[0]
+        if latest != commit:
+            print("A newer main commit will deploy.")
+            return
+        time.sleep(15)
+    raise RuntimeError("cPanel did not publish the ready release before the timeout")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--verify-cpanel"]:
+        verify_cpanel()
+    elif not sys.argv[1:]:
+        main()
+    else:
+        sys.exit("Usage: publish_media.py [--verify-cpanel]")

@@ -64,6 +64,25 @@ async function importMedia(bucket, data) {
   return json({ hash, size, stored: true });
 }
 
+async function verifyLive(commit) {
+  if (!sha.test(commit)) return json({ error: 'Invalid revision' }, 400);
+  const site = 'https://cuts.kratex.in';
+  const media = 'https://kratex-cuts-assets.pages.dev/releases/' + commit + '/';
+  const paths = ['art/shelves/index.json', 'models/rooms/architecture.glb'];
+  const options = { redirect: 'manual', cache: 'no-store', headers: {
+    'User-Agent': 'Cuts-Release-Verification/1.0 (+https://github.com/krunalghorpade/cuts)',
+  } };
+  const query = '?cuts_probe=' + Date.now();
+  const [marker, ...routes] = await Promise.all([
+    fetch(site + '/.well-known/cuts-release.json' + query, { ...options, signal: AbortSignal.timeout(10000) }),
+    ...paths.map(path => fetch(site + '/' + path + query, { ...options, method: 'HEAD', signal: AbortSignal.timeout(10000) })),
+  ]);
+  const observed = marker.ok ? (await marker.json()).commit : null;
+  const redirects = routes.map((response, index) =>
+    response.status === 302 && response.headers.get('Location')?.split('?')[0] === media + paths[index]);
+  return json({ live: observed === commit && redirects.every(Boolean), observed, redirects });
+}
+
 export async function publish(request, env, operation) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const supplied = request.headers.get('Authorization') || '';
@@ -73,6 +92,7 @@ export async function publish(request, env, operation) {
     return json({ error: 'Forbidden' }, 403);
   }
   const data = await request.json();
+  if (operation === 'live') return verifyLive(data.commit);
   if (operation === 'import') return importMedia(env.MEDIA, data);
   if (operation !== 'release' || !sha.test(data.commit) || !data.files || Array.isArray(data.files) ||
       typeof data.files !== 'object' || Object.entries(data.files).some(([p, h]) => !safePath(p) || (h !== null && !digest.test(h)))) {
