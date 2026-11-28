@@ -139,9 +139,9 @@ body:has(.panel:not(.hidden), #mapDialog[open]) :is(.topbar, .hud, .intro) { vis
   .intro .primary-button:hover { background: #ddd; color: #111; }
   #planBoard button:hover { background: #bcbcbc; color: #111; }
 }
+.touch-nav .controls {display:none}
+.touch-nav .touch-controls {display:block}
 @media (any-pointer: coarse) {
-  .controls { display: none; }
-  .touch-controls { display: block; }
   .joystick, .look-pad, .touch-inspect { position: absolute; pointer-events: auto; touch-action: none; user-select: none; }
   .look-pad { inset: 0; }
   .joystick { bottom: max(25px, env(safe-area-inset-bottom)); left: var(--gutter); width: 108px; height: 108px; border-radius: 50%; background: rgb(0 0 0 / .4); }
@@ -178,10 +178,8 @@ body:has(.panel:not(.hidden), #mapDialog[open]) :is(.topbar, .hud, .intro) { vis
 #sourceLists { max-height: 24vh; overflow: auto; display: flex; gap: 4px 20px; flex-wrap: wrap; }
 #sourceLists a { padding: 6px 0; }
 #planBoard button.here { background: #292929; color: white; }
-@media (any-pointer: coarse) {
-  .entry-guide span:first-child { display: none; }
-  .entry-guide span:last-child { display: inline; }
-}
+.touch-nav .entry-guide span:first-child {display:none}
+.touch-nav .entry-guide span:last-child {display:inline}
 
 body:has(#detailPanel:not(.hidden)) .panel-shade {background:rgb(8 9 11 / .28)}
 #detailPanel {

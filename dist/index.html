@@ -12,7 +12,7 @@
 </head>
 <body>
   <svg class="icon-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 5 10 7-10 7z"/></symbol><symbol id="icon-case" viewBox="0 0 24 24"><path d="M12 6 3 3v14l9 4 9-4V3zM12 6v15"/></symbol><symbol id="icon-shelf" viewBox="0 0 24 24"><path d="M3 20h18M4 16V6h3v10zm5 0V4h3v12zm7 .2-2-10 3-.6 2 10z"/></symbol><symbol id="icon-external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L10 14M10 6H5v13h13v-5"/></symbol><symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.3"/></symbol><symbol id="icon-back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7m-6-7h16"/></symbol><symbol id="speaker-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol><symbol id="speaker-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l6 6m0-6-6 6"/></symbol></defs></svg>
-  <canvas id="scene" aria-label="Interactive three-dimensional basement media store"></canvas>
+  <canvas id="scene" tabindex="-1" aria-label="Interactive three-dimensional basement media store"></canvas>
   <header class="topbar">
     <span id="entryLocation" class="location">Level 1 · Entrance lobby</span>
     <nav class="store-nav" aria-label="Store navigation">
@@ -29,7 +29,7 @@
       <h1 id="introTitle">The Kratex Cut</h1>
       <p class="entry-description">Three floors of films, records, games and books I love, alongside the recommendations I’m still working through.</p>
       <button id="enterBtn" class="primary-button" type="button">Enter</button>
-      <p class="entry-guide"><span>WASD to move · Drag to look</span><span>Move with the stick · Drag to look</span></p>
+      <p class="entry-guide"><span>WASD to move · Mouse to look · Tab for cursor</span><span>Move with the stick · Swipe to look</span></p>
     </div>
   </section>
 
@@ -67,10 +67,10 @@
     </section>
     <details class="controls">
       <summary>Controls</summary>
-      <dl><dt>Move</dt><dd>W A S D</dd><dt>Look</dt><dd>Drag or arrow keys</dd><dt>Browse stack</dt><dd>Click a shelf item</dd><dt>Item details</dt><dd>E or double-click the item in a stack</dd><dt>Use a seat</dt><dd>Click to sit · E to stand</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Pause</dt><dd>Esc</dd><dt>Room sound</dt><dd>V</dd></dl>
+      <dl><dt>Move</dt><dd>W A S D</dd><dt>Look</dt><dd>Move the mouse or use arrow keys</dd><dt>Use cursor</dt><dd>Tab · L to resume mouse look</dd><dt>Floor map / Collection</dt><dd>M / B</dd><dt>Browse stack</dt><dd>Click a shelf item</dd><dt>Item details</dt><dd>E or double-click the item in a stack</dd><dt>Use a seat</dt><dd>Click to sit · E to stand</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Pause</dt><dd>Esc</dd><dt>Room sound</dt><dd>V</dd></dl>
     </details>
     <div class="touch-controls">
-      <div id="lookPad" class="look-pad" aria-label="Drag to look or tap a case to browse its stack"></div>
+      <div id="lookPad" class="look-pad" aria-label="Swipe to look or tap a case to browse its stack"></div>
       <div id="joystick" class="joystick" aria-label="Move around"><div id="stick" class="stick"></div></div>
       <button id="touchInspect" class="touch-inspect" type="button">View item</button>
     </div>
