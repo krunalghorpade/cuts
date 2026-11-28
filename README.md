@@ -37,4 +37,13 @@ The music catalog combines the previously imported Kratex Favs selection with th
 
 ## Preview
 
-Run `python3 -m http.server 4173 --directory dist` and open `http://localhost:4173/`. The site deploys directly from `dist/`. Three.js is bundled locally.
+Run `npm run dev` and open `http://localhost:4173/`. The preview serves local artwork and model edits when present and redirects missing media to the published R2 release. cPanel deploys `dist/` and uses its Apache redirects for artwork and models. Three.js is bundled locally.
+
+A shallow clone (`git clone --depth 1 https://github.com/krunalghorpade/cuts.git`) omits the historical media pack. To run the artwork generators offline, fetch the original release once and restore the exported files into a clean checkout:
+
+```sh
+git fetch --depth 1 origin b177888d75a1ba8eae56bd9e7f04c7eddef281e5
+git restore --worktree --source=b177888d75a1ba8eae56bd9e7f04c7eddef281e5 -- dist/art dist/models
+```
+
+The read-only Pages Function in `cloudflare/assets/` serves versioned objects from the `kratex-cuts-assets` bucket. For a new media release, upload and verify the objects under a new `releases/<commit>/` prefix before changing the targets in `dist/art/.htaccess` and `dist/models/.htaccess`.

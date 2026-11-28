@@ -1,2 +1,8 @@
 node_modules/
 .DS_Store
+/dist/art/*
+!/dist/art/.htaccess
+/dist/models/*
+!/dist/models/.htaccess
+.wrangler/
+/cloudflare/assets/node_modules/

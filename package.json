@@ -5,7 +5,7 @@
   "type": "module",
   "description": "A first-person 3D basement media archive",
   "scripts": {
-    "dev": "python3 -m http.server 4173 --directory dist"
+    "dev": "python3 scripts/preview.py"
   },
   "dependencies": {
     "three": "0.180.0"
