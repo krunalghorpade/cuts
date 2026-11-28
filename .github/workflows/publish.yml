@@ -1,0 +1,31 @@
+name: Publish Cuts
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cuts-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Publish and verify the media for this commit
+        env:
+          CUTS_R2_PUBLISH_KEY: ${{ secrets.CUTS_R2_PUBLISH_KEY }}
+        run: python3 scripts/publish_media.py
+      - name: Verify the cPanel deployment
+        env:
+          CUTS_R2_PUBLISH_KEY: ${{ secrets.CUTS_R2_PUBLISH_KEY }}
+        run: python3 scripts/publish_media.py --verify-cpanel

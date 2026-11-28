@@ -1,2 +1,6 @@
 node_modules/
 .DS_Store
+.wrangler/
+/cloudflare/assets/node_modules/
+/dist/.cuts-published/
+/dist/.htaccess

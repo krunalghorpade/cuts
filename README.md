@@ -37,4 +37,10 @@ The music catalog combines the previously imported Kratex Favs selection with th
 
 ## Preview
 
-Run `python3 -m http.server 4173 --directory dist` and open `http://localhost:4173/`. The site deploys directly from `dist/`. Three.js is bundled locally.
+Run `npm run dev` and open `http://localhost:4173/`. The preview serves local artwork and model edits when present and redirects missing media to the published R2 release. cPanel deploys `dist/` and uses its Apache redirects for artwork and models. Three.js is bundled locally.
+
+Push to `main` to publish the site. Put new or edited artwork in `dist/art/` and exported models in `dist/models/`, then stage, commit, and push them normally. Install [Git LFS](https://git-lfs.com/) and run `git lfs install --local` once in each new checkout. The GitHub Actions **Publish Cuts** run shows both media verification and the live cPanel result.
+
+The original release's 4,284 media files stay in R2. To edit one in a shallow checkout, download it from its existing URL on `https://cuts.kratex.in/` into the matching `dist/` path. To retire an original, add its dist-relative path to `deployment/removed-media.txt`. Removing a newly added file from Git removes it from the next release.
+
+Git LFS transports changed binary files to GitHub. The publisher imports each distinct version into R2 once and verifies its SHA-256 digest. The cPanel cron job runs `scripts/cpanel_release.py sync` every minute. It switches the website after the matching R2 manifest is ready. cPanel’s **Deploy HEAD Commit** control uses the same publisher. The live commit is available at `/.well-known/cuts-release.json`.
