@@ -19,6 +19,7 @@ export function installMusicPlayers(items,previews,devices,openDetail){
     coverUrl=url;cover=null;art.removeAttribute('src');art.classList.add('hidden');
     if(!url)return;
     const img=new Image();
+    img.crossOrigin='anonymous';
     img.onload=()=>{
       if(url!==coverUrl)return;
       cover=img;art.src=url;art.classList.remove('hidden');render();

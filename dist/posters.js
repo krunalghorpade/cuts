@@ -138,7 +138,12 @@ export function installPosters(interior,roomStock,targets,content,lastPosters=[]
       const pool=fresh.length?fresh:eligible;
       const pick=pool[Math.floor(Math.random()*pool.length)]||p.pool[0];if(!pick)return;
       seen.add(pick.item.albumUri||pick.item.id);
-      if(!images.has(pick.image)){const img=new Image();img.src=pick.image;images.set(pick.image,img.decode().then(()=>img,()=>null));}
+      if(!images.has(pick.image)){
+        const img=new Image();
+        img.crossOrigin='anonymous';
+        img.src=pick.image;
+        images.set(pick.image,img.decode().then(()=>img,()=>null));
+      }
       const image=await images.get(pick.image);paint(ctx,pick,image,p.sx,p.sy);p.previous=pick;Object.assign(p.panel.userData,{item:pick.item,kind:pick.kind});
     }));texture.needsUpdate=true;}finally{busy=false;}
   }

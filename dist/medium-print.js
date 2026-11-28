@@ -54,7 +54,9 @@ export function mediumPrint(item,kind,side='A'){
     coverDesign(g,item,kind,image,w,h,side);texture.needsUpdate=true;
   }
   function image(url,draw){
-    if(!url)return;const img=new Image();
+    if(!url)return;
+    const img=new Image();
+    img.crossOrigin='anonymous';
     img.onload=()=>{if(live)draw(img);};img.src=new URL(url,import.meta.url).href;
   }
   paintCover(null);image(item.artwork,paintCover);
@@ -98,6 +100,11 @@ export function musicLiner(item,wide){
     map.needsUpdate=true;
   }
   paint(null);
-  if(item.artwork){const img=new Image();img.onload=()=>paint(img);img.src=new URL(item.artwork,import.meta.url).href;}
+  if(item.artwork){
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.onload=()=>paint(img);
+    img.src=new URL(item.artwork,import.meta.url).href;
+  }
   map.addEventListener('dispose',()=>{live=false;});return map;
 }

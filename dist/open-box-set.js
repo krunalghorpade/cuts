@@ -51,7 +51,12 @@ function seasonPaper(item,season,reverse=false){
     ctx.font='18px '+font;ctx.fillStyle='#c0c0b8';ctx.fillText(item.title,22,620,402);map.needsUpdate=true;
   }
   paint(null);
-  if(season.artwork){const img=new Image();img.onload=()=>{if(live)paint(img);};img.src=new URL(season.artwork,import.meta.url).href;}
+  if(season.artwork){
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.onload=()=>{if(live)paint(img);};
+    img.src=new URL(season.artwork,import.meta.url).href;
+  }
   map.addEventListener('dispose',()=>{live=false;});return map;
 }
 
@@ -72,7 +77,12 @@ function spinePrint(item,season,selected){
     ctx.fillText(item.title,553,62,188);ctx.textAlign='left';tex.needsUpdate=true;
   }
   paint(null);
-  if(season.artwork){const img=new Image();img.onload=()=>{if(live)paint(img);};img.src=new URL(season.artwork,import.meta.url).href;}
+  if(season.artwork){
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.onload=()=>{if(live)paint(img);};
+    img.src=new URL(season.artwork,import.meta.url).href;
+  }
   tex.addEventListener('dispose',()=>{live=false;});return tex;
 }
 
