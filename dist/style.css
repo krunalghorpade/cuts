@@ -564,6 +564,9 @@ button, .primary-button, .controls summary {border-radius:999px}
 .entry-copy h1 {font-size:clamp(50px,7.2vw,112px);font-weight:700;letter-spacing:-.073em}
 .entry-description {max-width:42ch;margin:14px 0 0;color:#f2f2f2;font-size:clamp(15px,1.3vw,19px);line-height:1.42;text-wrap:pretty}
 .entry-copy .primary-button {border-radius:999px;font-weight:600}
+@media (any-pointer: fine) {
+  #enterBtn {position:fixed;top:50%;left:50%;translate:-50% -50%;margin:0}
+}
 @media(max-height:510px){.entry-copy .entry-byline{margin-bottom:4px}.entry-copy h1{font-size:46px}.entry-description{margin-top:6px;max-width:59ch;font-size:14px}.intro .primary-button{margin-top:10px}.entry-guide{margin-top:5px}}
 @media (max-width: 1024px), (any-pointer: coarse) {
   #detailPanel .item-tools {gap:5px;margin-top:11px}
