@@ -1,0 +1,46 @@
+name: Publish Cuts
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cuts-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Publish and verify the media for this commit
+        env:
+          CUTS_R2_PUBLISH_KEY: ${{ secrets.CUTS_R2_PUBLISH_KEY }}
+        run: python3 scripts/publish_media.py
+      - name: Verify the cPanel deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for attempt in {1..50}; do
+            live=$(curl --max-time 12 -fsS "https://cuts.kratex.in/.well-known/cuts-release.json?check=$GITHUB_SHA-$attempt" 2>/dev/null | jq -r '.commit // empty') || live=""
+            if [[ "$live" == "$GITHUB_SHA" ]]; then
+              echo "cPanel is serving $GITHUB_SHA"
+              exit 0
+            fi
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+            if [[ "$latest" != "$GITHUB_SHA" ]]; then
+              echo "A newer main commit will deploy."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::cPanel did not publish the ready release before the timeout."
+          exit 1

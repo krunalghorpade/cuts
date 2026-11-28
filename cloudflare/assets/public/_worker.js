@@ -1,3 +1,5 @@
+import { publish, ready, resolveMedia } from '../release.js';
+
 const allowedMethods = 'GET, HEAD, OPTIONS';
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -19,6 +21,9 @@ function requestedRange(header, size) {
 
 export default {
   async fetch(request, env, context) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/_publish/')) return publish(request, env, url.pathname.slice(10));
+    if (url.pathname.startsWith('/_ready/') && request.method === 'GET') return ready(env.MEDIA, url.pathname.slice(8));
     if (request.method === 'OPTIONS') {
       return error(204, {
         'Access-Control-Allow-Methods': allowedMethods,
@@ -36,6 +41,10 @@ export default {
     }
     if (!/^releases\/[a-f0-9]{40}\/(?:art|models)\/.+/.test(key) ||
         key.split('/').some(part => !part || part === '.' || part === '..')) return error(404);
+
+    const [, revision, ...parts] = key.split('/');
+    key = await resolveMedia(env.MEDIA, revision, parts.join('/'));
+    if (!key) return error(404);
 
     const rangeHeader = request.headers.get('Range');
     const validator = request.headers.get('If-None-Match');

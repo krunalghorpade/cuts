@@ -1,0 +1,6 @@
+dist/art/** filter=lfs diff=lfs merge=lfs -text
+dist/models/** filter=lfs diff=lfs merge=lfs -text
+dist/art/**/*.json !filter !diff !merge text
+dist/models/**/*.json !filter !diff !merge text
+dist/art/.htaccess !filter !diff !merge text
+dist/models/.htaccess !filter !diff !merge text
