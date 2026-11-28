@@ -32,8 +32,17 @@ jobs:
           for attempt in {1..50}; do
             live=$(curl --max-time 12 -fsS "https://cuts.kratex.in/.well-known/cuts-release.json?check=$GITHUB_SHA-$attempt" 2>/dev/null | jq -r '.commit // empty') || live=""
             if [[ "$live" == "$GITHUB_SHA" ]]; then
-              echo "cPanel is serving $GITHUB_SHA"
-              exit 0
+              routes_ok=true
+              for path in art/shelves/index.json models/rooms/architecture.glb; do
+                target=$(curl -sSI --max-time 12 -o /dev/null -w '%{redirect_url}' "https://cuts.kratex.in/$path") || target=""
+                if [[ "$target" != "https://kratex-cuts-assets.pages.dev/releases/$GITHUB_SHA/$path" ]]; then
+                  routes_ok=false
+                fi
+              done
+              if [[ "$routes_ok" == true ]]; then
+                echo "cPanel and both R2 media routes are serving $GITHUB_SHA"
+                exit 0
+              fi
             fi
             latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
             if [[ "$latest" != "$GITHUB_SHA" ]]; then

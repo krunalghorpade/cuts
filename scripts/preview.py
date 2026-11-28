@@ -2,24 +2,14 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import shlex
 from urllib.parse import urlsplit
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
 
-def media_redirects():
-    redirects = {}
-    for directory in ("art", "models"):
-        rule = (DIST / directory / ".htaccess").read_text()
-        directive, status, prefix, target = shlex.split(rule, comments=True)
-        if directive == "Redirect" and status == "302" and prefix == f"/{directory}/":
-            redirects[prefix] = target
-    return redirects
-
-
 class Preview(SimpleHTTPRequestHandler):
-    redirects = media_redirects()
+    # Missing media follow the same release that the public site currently serves.
+    redirects = {prefix: "https://cuts.kratex.in" + prefix for prefix in ("/art/", "/models/")}
 
     def send_head(self):
         url = urlsplit(self.path)

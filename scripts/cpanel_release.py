@@ -121,17 +121,6 @@ def deploy():
     rest = re.sub(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", "", current, flags=re.S)
     write_atomic(htaccess, route_block(commit) + rest, htaccess.stat().st_mode & 0o777 if htaccess.exists() else 0o644)
     write_atomic(STATE / "deployed", commit + "\n", 0o600)
-    # Restore the repository-level staging location used by the initial bootstrap.
-    provisional = "ab9147830edfa6e701425df5a3fdb9b4ebdb0fac"
-    parent_control = ROOT / ".htaccess"
-    if parent_control.is_file():
-        contents = parent_control.read_text()
-        if contents.startswith(route_block(provisional)):
-            write_atomic(parent_control, contents[len(route_block(provisional)):], parent_control.stat().st_mode & 0o777)
-    previous_stage = ROOT / ".cuts-published" / provisional
-    marker = previous_stage / "cuts-release.json"
-    if marker.is_file() and json.loads(marker.read_text()) == {"commit": provisional}:
-        shutil.rmtree(str(previous_stage))
     print("Published " + commit, flush=True)
 
     previous = sorted((d for d in RELEASES.iterdir() if d != target and SHA.fullmatch(d.name) and d.is_dir()),
