@@ -20,7 +20,8 @@ MIME = {".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".webp": "image
 def call(operation, body):
     request = urllib.request.Request(
         SERVICE + "/_publish/" + operation, data=json.dumps(body).encode(),
-        headers={"Authorization": "Bearer " + os.environ["CUTS_R2_PUBLISH_KEY"], "Content-Type": "application/json"}
+        headers={"Authorization": "Bearer " + os.environ["CUTS_R2_PUBLISH_KEY"], "Content-Type": "application/json",
+                 "User-Agent": "Cuts-Publisher/1.0 (+https://github.com/krunalghorpade/cuts)"}
     )
     for attempt in range(6):
         try:

@@ -10,7 +10,7 @@ import sys
 import tarfile
 import tempfile
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = Path.home() / ".local" / "state" / "cuts-release"
@@ -32,7 +32,8 @@ def ready(commit):
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid Git revision")
     try:
-        with urlopen(ENDPOINT + "/_ready/" + commit, timeout=20) as response:
+        request = Request(ENDPOINT + "/_ready/" + commit, headers={"User-Agent": "Cuts-cPanel/1.0 (+https://cuts.kratex.in)"})
+        with urlopen(request, timeout=20) as response:
             data = json.load(response)
     except HTTPError as err:
         if err.code == 404:
