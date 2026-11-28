@@ -15,6 +15,11 @@ export function unlockRoomAudio(){
   }catch{/* A browser without Web Audio can still use the media player's output. */}
 }
 
+export function roomSoundContext(){
+  unlockRoomAudio();
+  return context;
+}
+
 function fade(param,value,now,duration){
   if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(now);
   else{
@@ -79,9 +84,10 @@ function latchBuffer(open,jewel){
   return buffer;
 }
 
-export function caseLatch(open,item){
-  const kind=item?.releaseKind;
-  if(!['cd','dvd','bluray'].includes(kind)&&!item?.seasons&&item?.gameMedia?.kind!=='disc')return;
+export function caseLatch(open,item,seasonFormat){
+  const kind=seasonFormat??item?.releaseKind;
+  if(kind==='dvd')return; // Recorded DVD sounds follow the visible 3D movement.
+  if(!['cd','bluray'].includes(kind)&&!item?.seasons&&item?.gameMedia?.kind!=='disc')return;
   const initiated=performance.now(),pending=unlockRoomAudio();
   function click(){
     if(context?.state!=='running'||document.hidden||performance.now()-initiated>250)return;

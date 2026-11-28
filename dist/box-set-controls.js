@@ -54,7 +54,7 @@ export function createBoxSetControls(preview){
     const ticket=++request,wasOpen=stage===3;stage=next;paint();
     try{
       await preview.setBoxStage(stage,index,page,position);
-      if(ticket===request&&wasOpen!==(stage===3))caseLatch(stage===3,item);
+      if(ticket===request&&wasOpen!==(stage===3))caseLatch(stage===3,item,item.seasons[index].format);
     }
     catch(err){
       if(ticket!==request)return;

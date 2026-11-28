@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {createDvdCaseSounds} from './dvd-case-sounds.js';
 import {createMediaCase} from './media.js';
 
 // Broad strip lights give jewel lids, overwrap and molded edges a reflection when turned.
@@ -15,6 +16,7 @@ function inspectionStudio(){
 }
 
 export function createCasePreview(canvas,{onStep,onDetails,onTravel,onSeasonPick,onBoxTravel,onCaseTap}){
+  const dvdSounds=createDvdCaseSounds();
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,.01,20);
   camera.position.z=4.5;
   scene.add(new THREE.HemisphereLight(0xffffff,0x9c9c9c,1.6));
@@ -50,7 +52,7 @@ export function createCasePreview(canvas,{onStep,onDetails,onTravel,onSeasonPick
     if(pointer&&canvas.hasPointerCapture(pointer.id))canvas.releasePointerCapture(pointer.id);
     pointer=null;
   }
-  function hide(){releasePointer();clear();lastTap=null;}
+  function hide(){dvdSounds.clear();releasePointer();clear();lastTap=null;}
   function home(entry){
     if(entry.item.exhibit)entry.pivot.rotation.set(.16,.12,0,'YXZ');
     else entry.pivot.rotation.set(.075,-.19,0,'YXZ');
@@ -58,6 +60,8 @@ export function createCasePreview(canvas,{onStep,onDetails,onTravel,onSeasonPick
   }
   function reset(){if(hero)home(hero);}
   function show(item,{previous=null,next=null,step=0,view='info'}={}){
+    dvdSounds.clear();
+    if(view==='info')dvdSounds.prepare(item);
     prepare();releasePointer();lastTap=null;
     openGeneration++;dropInterior();
     const oldHero=hero,existing=new Map(entries.map(entry=>[entry.item.id,entry]));
@@ -106,6 +110,7 @@ export function createCasePreview(canvas,{onStep,onDetails,onTravel,onSeasonPick
       const {createBoxSet}=await import('./open-box-set.js');
       if(ticket!==openGeneration||entry!==hero)return;
       replaceInterior(entry,()=>createBoxSet(entry.item,entry.spec,entry.group,season,page));
+      dvdSounds.select(entry.item.seasons[season].format,true,progress);
     }
     if(!opening)return;
     goal=stage/3;
@@ -133,6 +138,7 @@ export function createCasePreview(canvas,{onStep,onDetails,onTravel,onSeasonPick
       if(token!==openGeneration||entry!==hero)return;
       replaceInterior(entry,build);
       opening.mediumIndex=mediumIndex;
+      dvdSounds.select(kind,false,progress);
     }
     if(!opening)return;
     goal=value?1:0;
@@ -256,6 +262,7 @@ export function createCasePreview(canvas,{onStep,onDetails,onTravel,onSeasonPick
       progress+=Math.sign(goal-progress)*Math.min(travel,Math.abs(goal-progress));lastTime=now;
       const amount=opening.boxSet?progress:progress*progress*(3-2*progress);
       opening.setOpen(amount);
+      dvdSounds.update(progress);
       if(hero.item.releaseKind==='vinyl')onTravel?.(amount);
       if(opening.boxSet)onBoxTravel?.(THREE.MathUtils.clamp(3*amount-1,0,1));
       const frame=amount*(opening.frames.length-1),index=Math.floor(frame);
