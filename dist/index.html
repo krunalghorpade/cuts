@@ -11,7 +11,7 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 </head>
 <body>
-  <svg class="icon-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 5 10 7-10 7z"/></symbol><symbol id="icon-case" viewBox="0 0 24 24"><path d="M12 6 3 3v14l9 4 9-4V3zM12 6v15"/></symbol><symbol id="icon-shelf" viewBox="0 0 24 24"><path d="M3 20h18M4 16V6h3v10zm5 0V4h3v12zm7 .2-2-10 3-.6 2 10z"/></symbol><symbol id="icon-external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L10 14M10 6H5v13h13v-5"/></symbol><symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.3"/></symbol><symbol id="icon-back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7m-6-7h16"/></symbol></defs></svg>
+  <svg class="icon-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 5 10 7-10 7z"/></symbol><symbol id="icon-case" viewBox="0 0 24 24"><path d="M12 6 3 3v14l9 4 9-4V3zM12 6v15"/></symbol><symbol id="icon-shelf" viewBox="0 0 24 24"><path d="M3 20h18M4 16V6h3v10zm5 0V4h3v12zm7 .2-2-10 3-.6 2 10z"/></symbol><symbol id="icon-external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L10 14M10 6H5v13h13v-5"/></symbol><symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.3"/></symbol><symbol id="icon-back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7m-6-7h16"/></symbol><symbol id="speaker-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol><symbol id="speaker-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l6 6m0-6-6 6"/></symbol></defs></svg>
   <canvas id="scene" aria-label="Interactive three-dimensional basement media store"></canvas>
   <header class="topbar">
     <span id="entryLocation" class="location">Level 1 · Entrance lobby</span>
@@ -39,20 +39,23 @@
     <span id="liftMessage" class="lift-hint hidden" role="status"></span>
     <button id="standUp" type="button" hidden>Stand up</button>
     <div class="aim" aria-hidden="true"></div>
-    <div id="inspectPrompt" class="inspect-prompt hidden"><span class="keycap"></span><span id="promptText"></span><button id="displayDetails" class="hidden" type="button">View details</button></div>
+    <div id="inspectPrompt" class="inspect-prompt hidden"><span class="keycap"></span><span id="promptText"></span><button id="selectedSound" class="hidden" type="button">Unmute</button><button id="deckPower" class="hidden" type="button"></button><button id="displayDetails" class="hidden" type="button">View details</button></div>
     <section id="tvControls" class="player-bar hidden" aria-label="Room trailer">
       <button id="tvItem" class="playing-item hidden" type="button" title="View trailer item details">
         <img id="tvArtwork" class="player-art hidden" alt=""><span class="playing-copy"><strong id="tvTitle"></strong><small>Trailer</small></span>
       </button>
       <button id="cinemaLights" class="icon-button" type="button" hidden aria-label="Raise theatre lights" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button>
-      <button id="tvSound" class="icon-button hidden" type="button" aria-label="Mute TVs" title="Mute TVs">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><g class="sound-on"><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></g><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>
+      <button id="tvSound" class="icon-button sound-button hidden" type="button" data-muted="true" aria-label="Unmute TV" title="Unmute TV">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use class="sound-on" href="#speaker-on"/><use class="sound-off" href="#speaker-off"/></svg>
       </button>
     </section>
     <section id="musicControls" class="player-bar hidden" aria-label="Music players">
       <div class="playing-row">
         <button id="musicItem" class="playing-item hidden" type="button" title="View album details">
           <img id="musicArtwork" class="player-art hidden" alt=""><span class="playing-copy"><strong id="musicTrack"></strong><small id="musicArtist"></small></span>
+        </button>
+        <button id="musicSound" class="icon-button sound-button" type="button" data-muted="true" aria-label="Unmute music" title="Unmute music">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use class="sound-on" href="#speaker-on"/><use class="sound-off" href="#speaker-off"/></svg>
         </button>
         <span id="musicStatus" role="status"></span>
         <a id="musicLink" class="icon-button hidden" target="_blank" rel="noopener noreferrer" aria-label="Open track on Spotify" title="Open track on Spotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
@@ -64,7 +67,7 @@
     </section>
     <details class="controls">
       <summary>Controls</summary>
-      <dl><dt>Move</dt><dd>W A S D</dd><dt>Look</dt><dd>Drag or arrow keys</dd><dt>Browse stack</dt><dd>Click a shelf item</dd><dt>Item details</dt><dd>E or double-click the item in a stack</dd><dt>Use a seat</dt><dd>Click to sit · E to stand</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Pause</dt><dd>Esc</dd><dt>TV sound</dt><dd>V</dd></dl>
+      <dl><dt>Move</dt><dd>W A S D</dd><dt>Look</dt><dd>Drag or arrow keys</dd><dt>Browse stack</dt><dd>Click a shelf item</dd><dt>Item details</dt><dd>E or double-click the item in a stack</dd><dt>Use a seat</dt><dd>Click to sit · E to stand</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Pause</dt><dd>Esc</dd><dt>Room sound</dt><dd>V</dd></dl>
     </details>
     <div class="touch-controls">
       <div id="lookPad" class="look-pad" aria-label="Drag to look or tap a case to browse its stack"></div>

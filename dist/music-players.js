@@ -1,3 +1,4 @@
+import {updateSoundButton} from './room-audio.js';
 import {spotifyPlayer} from './spotify-player.js';
 const names={vinyl:'Vinyl',cassettes:'Cassette',cds:'CD'};
 export function installMusicPlayers(items,previews,devices,openDetail){
@@ -6,7 +7,8 @@ export function installMusicPlayers(items,previews,devices,openDetail){
   const host=document.createElement('div');host.className='spotify-album-player';host.hidden=true;panel.append(host);
   const spotify=spotifyPlayer(host);
   let explicit=false,external=false;
-  const audio=document.createElement('audio');audio.preload='none';panel.append(audio);
+  const soundButton=document.getElementById('musicSound');
+  const audio=document.createElement('audio');audio.defaultMuted=true;audio.muted=true;audio.preload='none';panel.append(audio);
   const decks=new Map(Object.keys(names).map(key=>[key,items.filter(i=>i.category===key && previews[i.albumUri]?.url)]));
   const models=devices.map(d=>d.userData).filter(d=>d.show);
   const vinylPlayer=models.find(d=>d.device==='vinyl');
@@ -105,6 +107,13 @@ export function installMusicPlayers(items,previews,devices,openDetail){
   audio.onplaying=()=>{clearTimeout(timer);blocked=false;sounding=true;render();};
   audio.onwaiting=audio.onpause=()=>{if(sounding){sounding=false;render();}};
   audio.onended=next;audio.onerror=()=>{if(audio.getAttribute('src'))skip();};
+  function toggleSound(){
+    audio.muted=!audio.muted;
+    updateSoundButton(soundButton,audio.muted,'music');
+    spotify.setMuted(audio.muted);
+    if(!audio.muted&&present&&record&&!external&&(audio.paused||blocked))play();
+  }
+  soundButton.onclick=toggleSound;
   unlock.onclick=play;details.onclick=()=>{if(record)openDetail(record);};
   for(const b of panel.querySelectorAll('[data-deck]'))b.onclick=()=>toggle(b.dataset.deck);
   function update(active,dt=0){
@@ -119,9 +128,9 @@ export function installMusicPlayers(items,previews,devices,openDetail){
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)update(false);});
   render();
-  return {update,toggle,request,screen(){
+  return {update,toggle,request,toggleSound,get muted(){return audio.muted;},get active(){return present;},screen(){
     if(!present||!record)return null;
     const title=external?record.title:previews[record.albumUri]?.title;
     return {item:record,title,label:external&&!sounding?'Spotify album':sounding?'Now playing':blocked?'Paused':'Loading song'};
-  },description:key=>(selected===key?'Turn off ':'Turn on ')+names[key]+' player'};
+  },powerAction:key=>selected===key?'Turn off':'Turn on'};
 }

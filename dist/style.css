@@ -253,8 +253,11 @@ body:has(#detailPanel:not(.hidden)) .panel-shade {background:rgb(8 9 11 / .28)}
 }
 @media(prefers-reduced-transparency:reduce){#detailPanel {background-color:#292a2c}}
 
-#displayDetails { pointer-events:auto; min-height:44px; margin-left:1em; text-decoration:underline; text-underline-offset:3px; }
+#inspectPrompt button { pointer-events:auto; min-height:44px; margin-left:1em; text-decoration:underline; text-underline-offset:3px; }
 .inspect-prompt { z-index:2; }
+.inspect-prompt:has(#selectedSound:not(.hidden)) {width:max-content;border-radius:14px}
+#musicSound {order:2}
+#musicStatus:not(:empty){flex:1}
 #arcadeCanvas {display:block;width:100%;height:auto;touch-action:none;background:#101722}
 #arcadeGame .panel-head {margin-bottom:12px}#arcadeGame #arcadeGuide {margin:10px 0}#arcadeScore {margin-right:16px}
 
@@ -273,8 +276,8 @@ body:has(#detailPanel:not(.hidden)) .panel-shade {background:rgb(8 9 11 / .28)}
 .playing-copy small,#musicStatus {font-size:11px;color:#b9b9b9}
 .icon-button {flex:0 0 44px;min-height:44px;justify-content:center;border-radius:9px}
 .icon-button svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#tvSound .sound-off,#tvSound[aria-pressed="true"] .sound-on {display:none}
-#tvSound[aria-pressed="true"] .sound-off {display:block}
+.sound-button .sound-off,.sound-button[data-muted="true"] .sound-on {display:none}
+.sound-button[data-muted="true"] .sound-off {display:block}
 #tvControls:has(#tvItem:not(.hidden)),#musicControls {width:248px}
 #tvControls:has(#tvItem.hidden) {border-radius:50%}
 #musicStatus:not(:empty) {padding:6px 9px}
@@ -291,7 +294,7 @@ body:has(#detailPanel:not(.hidden)) .panel-shade {background:rgb(8 9 11 / .28)}
   .player-bar {right:max(12px,env(safe-area-inset-right));bottom:var(--bottom)}
   .deck-buttons button {min-height:44px}
   .hud:has(.inspect-prompt:not(.hidden)) .player-bar {bottom:calc(var(--bottom) + 64px)}
-  .hud:has(#displayDetails:not(.hidden)) .touch-inspect {display:none}
+  .hud:has(#inspectPrompt button:not(.hidden)) .touch-inspect {display:none}
   .hud:has(.player-bar:not(.hidden)) .inspect-prompt {bottom:max(178px,22vh)}
 }
 @media(any-pointer: coarse) and (max-width:510px){

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {unlockRoomAudio} from './room-audio.js';
+import {unlockRoomAudio,updateSoundButton} from './room-audio.js';
 import {cinemaProgramme} from './cinema-programme.js';
 export {installPosters} from './posters.js';
 import {CSS3DRenderer} from './vendor/CSS3DRenderer.js';
@@ -34,7 +34,7 @@ export function addTelevision(parent,room,x,y,z,w,h,reverse,retro){
   const channel=room;
   const screen=new T.Mesh(new T.PlaneGeometry(w,h),standby[channel]);
   screen.position.set(x,y,z);screen.rotation.y=reverse?Math.PI:0;parent.add(screen);
-  screen.userData={display:"tv",width:w,height:h,item:null};
+  screen.userData={display:"tv",room,width:w,height:h,item:null};
   return {screen,room,w,h,retro,channel};
 }
 
@@ -79,19 +79,19 @@ export function installTelevisions(canvas,screens,roomStock,streams,openDetail){
       art.src=item.artwork;
     }
   }
-  let muted=false;
-  try{muted=localStorage.getItem('myroom.tvMuted')==='true';}catch{}
-  function syncSound(){
-    channels.forEach(channel=>channel.sound(muted));
-    muteButton.title=muted?'Unmute TVs':'Mute TVs';
-    muteButton.setAttribute('aria-label',muteButton.title);muteButton.setAttribute('aria-pressed',String(muted));
+  // Each screen starts silent on every page load. A visit remembers only the
+  // screens whose sound the visitor explicitly enabled.
+  const audibleRooms=new Set();
+  const isMuted=()=>!audibleRooms.has(activeRoom);
+  function toggleSound(){
+    const channel=channels.get(activeRoom);
+    if(!channel)return;
+    if(isMuted())audibleRooms.add(activeRoom);else audibleRooms.delete(activeRoom);
+    channel.sound(isMuted());
+    updateSoundButton(muteButton,isMuted(),'TV');
+    if(!isMuted())resume();
   }
-  syncSound();
-  muteButton.onclick=()=>{
-    muted=!muted;
-    try{localStorage.setItem('myroom.tvMuted',String(muted));}catch{}
-    syncSound();if(!muted)resume();
-  };
+  muteButton.onclick=toggleSound;
   function resume(){
     const unlocking=unlockRoomAudio();
     channels.forEach(channel=>{channel.connectSound();channel.resume();});
@@ -105,9 +105,11 @@ export function installTelevisions(canvas,screens,roomStock,streams,openDetail){
     activeRoom=room;hasScreen=false;activeScreen=null;musicItem=null;musicLabel=null;musicCaption=null;
     channels.forEach((channel,name)=>{
       const tv=screens.find(s=>s.room===room && s.channel===name);
+      channel.sound(!tv||isMuted());
       channel.setScreen(tv||null,departed&&name!==room);
       if(tv){hasScreen=true;activeScreen=tv.screen;}
     });
+    updateSoundButton(muteButton,isMuted(),'TV');
     const showControls=hasScreen&&room!=='music'&&(room!=='library'||tvTitle());
     controls.classList.toggle("hidden",!showControls);muteButton.classList.toggle("hidden",!showControls);
   }
@@ -121,13 +123,14 @@ export function installTelevisions(canvas,screens,roomStock,streams,openDetail){
     const next=enabled&&!document.hidden?room:null,changed=next!==activeRoom;
     if(changed)switchRoom(next,enabled&&!document.hidden);
     updateItem(tvTitle()||null);
-    if(activeRoom==='library')controls.classList.toggle('hidden',!tvTitle());
+    if(activeRoom==='library'){
+      controls.classList.toggle('hidden',!tvTitle());muteButton.classList.toggle('hidden',!tvTitle());
+    }
     if(hasScreen)channels.forEach(ch=>ch.distance(camera.position));
     if(changed||hasScreen)renderer.render(scene,camera);
   }
-  return {update,hasProgramme:()=>Boolean(tvTitle()),request(room,item,sources,label){
+  return {update,toggleSound,get muted(){return isMuted();},hasProgramme:()=>Boolean(tvTitle()),request(room,item,sources,label){
     channels.get(room)?.request(item,sources,label);
-    if(room==='library')muteButton.classList.toggle('hidden',!sources.length);
   },music(item,label,caption){
     if(activeRoom!=='music'||(item===musicItem&&label===musicLabel&&caption===musicCaption))return;
     musicItem=item;musicLabel=label;musicCaption=caption;

@@ -54,7 +54,7 @@ export function createChannel(scene,entries,retro,room,standby,windowMaterial){
   let tv=null,entry=null,candidates=[],nativeRetries=[],index=0,source=null,video=null,embed=null,hls=null,ready=false;
   let requested=false,card=null,route=null,canProcess=false,inspecting=false;
   let gainStart=1,gainGoal=1,gainTime=0,lastEmbedVolume=-1;
-  let timer=0,generation=0,muted=false,gestureMuted=false,volume=1,marked=false,blocked=false;
+  let timer=0,generation=0,muted=true,gestureMuted=false,volume=1,marked=false,blocked=false;
   function display(on){
     if(!tv)return;
     tv.screen.material=on?windowMaterial:standby[room];

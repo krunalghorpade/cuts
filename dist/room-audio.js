@@ -92,3 +92,12 @@ export function caseLatch(open,item){
   if(context?.state==='running')click();
   else pending?.then(click);
 }
+
+export function updateSoundButton(button,muted,source){
+  const action=muted?'Unmute':'Mute',label=action+' '+source;
+  if(button.getAttribute('aria-label')===label)return;
+  button.dataset.muted=String(muted);
+  button.setAttribute('aria-label',label);
+  button.title=label;
+  if(!button.classList.contains('sound-button'))button.textContent=action;
+}
