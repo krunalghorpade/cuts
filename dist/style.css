@@ -53,7 +53,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, canvas:focus-visib
 .entry-byline { margin-top: .65rem; font-size: 1rem; }
 .intro .primary-button { margin-top: clamp(18px, 3vh, 32px); background: #fafafa; color: var(--ink); }
 .hud { position: fixed; inset: 0; pointer-events: none; }
-.aim {
+.aim {display:none}
+.touch-nav .aim {display:block;
   position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 3px; height: 3px;
   background: rgb(255 255 255 / .85); border-radius: 50%;
 }
