@@ -117,7 +117,7 @@ for(const tv of interior.screens){
 }
 for(const door of interior.doors)interactables[door.level-1].push(...door.faces);
 const musicPlayer=installMusicPlayers(roomStock.get('music')||[],musicPreviews,interior.devices,openDetail);
-const openArcade=installArcade(()=>{uiOpen=false;mouseLook.resetMotion();});
+const openArcade=installArcade(()=>{uiOpen=false;mouseLook.resume();});
 illuminate(scene);
 const landscape=installHilltop(scene);
 interior.theatre.ready.then(()=>illuminate(interior.floors[0])).catch(()=>{});
@@ -160,7 +160,7 @@ const joystick={x:0,y:0,pointer:null}; let lookStart=null,lookPointer=null,lookL
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const mouseLook=createMouseLook(canvas,()=>active&&!uiOpen&&!mobile, (dx,dy)=>{
   yaw-=dx;pitch=clamp(pitch-dy,-1.28,1.28);
-});
+},pause);
 document.addEventListener('pointerdown',event=>{
   const touch=event.pointerType==='touch'||event.pointerType==='pen';
   if(touch===mobile)return;
@@ -173,8 +173,7 @@ function enter(event){
   intro.classList.add('hidden');hud.classList.remove('hidden');
   if(!mobile){
     const pointer=event?.detail>0?event:null;
-    hasPointer=Boolean(pointer);
-    if(pointer)hoverPoint.set(pointer.clientX,pointer.clientY);
+    hasPointer=false;
     mouseLook.start(pointer);
   }
   const room=roomAt(level,camera.position.x,camera.position.z)?.id;
@@ -182,8 +181,8 @@ function enter(event){
 }
 function pause(){ if(!active||uiOpen||elevator.riding)return; active=false;keys.clear();intro.classList.remove('hidden');hud.classList.add('hidden');$('enterBtn').textContent='Resume';mouseLook.free();$('enterBtn').focus({preventScroll:true}); }
 function showToast(message){const el=$('toast');el.textContent=message;el.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hidden'),2400);}
-function openCatalog(){if(elevator.riding)return;preview.hide();boxControls.show(null);currentDetailId=null;currentDetailItem=null;detailItems=[];detailIndex=-1;browseStack=null;fromCatalog=false;returnFocus=null;caseRequest++;uiOpen=true;keys.clear();catalogPanel.classList.remove('hidden');detailPanel.classList.add('hidden');intro.classList.add('hidden');mouseLook.resetMotion();renderCatalog();(drawer.compact ? $('closeCatalog') : $('searchInput')).focus({preventScroll:true});}
-function closeCatalog(){catalogPanel.classList.add('hidden');uiOpen=false;if(active){hud.classList.remove('hidden');mouseLook.resetMotion();}else intro.classList.remove('hidden');}
+function openCatalog(){if(elevator.riding)return;preview.hide();boxControls.show(null);currentDetailId=null;currentDetailItem=null;detailItems=[];detailIndex=-1;browseStack=null;fromCatalog=false;returnFocus=null;caseRequest++;uiOpen=true;keys.clear();catalogPanel.classList.remove('hidden');detailPanel.classList.add('hidden');intro.classList.add('hidden');mouseLook.suspend();renderCatalog();(drawer.compact ? $('closeCatalog') : $('searchInput')).focus({preventScroll:true});}
+function closeCatalog(){catalogPanel.classList.add('hidden');uiOpen=false;if(active){hud.classList.remove('hidden');mouseLook.resume();}else intro.classList.remove('hidden');}
 const audioCache=new Map();let currentDetailId=null,currentDetailItem=null;
 async function enrichAudio(item){
   const extra=$('audioExtra');if(!item.album||item.creator==='Various Artists')return;
@@ -208,7 +207,7 @@ function showPopup(){
   }
   uiOpen=true;keys.clear();
   catalogPanel.classList.add('hidden');intro.classList.add('hidden');
-  detailPanel.classList.remove('hidden');mouseLook.resetMotion();
+  detailPanel.classList.remove('hidden');mouseLook.suspend();
 }
 function openStack(shell){
   const stack=stacks.get(shell.userData.stackId);
@@ -418,11 +417,11 @@ function closeDetail(returnToCatalog=fromCatalog){
     return;
   }
   uiOpen=false;
-  if(active){hud.classList.remove('hidden');mouseLook.resetMotion();}else intro.classList.remove('hidden');
+  if(active){hud.classList.remove('hidden');mouseLook.resume();}else intro.classList.remove('hidden');
   if(trigger?.isConnected && trigger.getClientRects().length)trigger.focus({preventScroll:true});
 }
 function arrive(floor,x,z,direction,lookPitch=0){
-  seated=null;$('standUp').hidden=true;
+  resetStance();seated=null;$('standUp').hidden=true;
   selectCase(null);hasPointer=false;
   ground=(floor-1)*rise;camera.position.set(x,ground+1.62,z);yaw=direction;pitch=lookPitch;
   camera.rotation.y=yaw;camera.rotation.x=pitch;keys.clear();
@@ -561,7 +560,7 @@ function selectCase(shell){
 }
 function sit(seat){
   if(seated||uiOpen||!active)return;
-  seated={x:camera.position.x,z:camera.position.z,ground,yaw,pitch};
+  resetStance();seated={x:camera.position.x,z:camera.position.z,ground,yaw,pitch};
   selectCase(null);focusedCase=null;keys.clear();
   ground=(seat.level-1)*rise;
   camera.position.set(seat.eyeX,ground+seat.eyeY,seat.eyeZ);
@@ -572,7 +571,7 @@ function stand(){
   if(!seated)return;
   const previous=seated;
   // Return to the walkable point from which this seat was reached.
-  seated=null;$('standUp').hidden=true;keys.clear();
+  resetStance();seated=null;$('standUp').hidden=true;keys.clear();
   ground=previous.ground;yaw=previous.yaw;pitch=previous.pitch;
   camera.position.set(previous.x,ground+1.62,previous.z);
   camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();refreshFloor();
@@ -599,12 +598,12 @@ function useTarget(shell){
     return;
   }
   selectCase(null);
-  keys.clear();uiOpen=true;mouseLook.resetMotion();openArcade(data.device,data.title);
+  keys.clear();uiOpen=true;mouseLook.suspend();openArcade(data.device,data.title);
 }
 function inspect(){
   if(elevator.riding)return;
   if(elevator.enclosed(camera.position.x,camera.position.z)){openLift();return;}
-  if(!mobile&&!hasPointer&&mouseLook.enabled)focusedCase=pickStackAt(innerWidth/2,innerHeight/2);
+  if(!mobile&&mouseLook.enabled)focusedCase=pickStackAt(innerWidth/2,innerHeight/2);
   if(isMusicDeck(selectedCase?.userData)){musicPlayer.toggle(selectedCase.userData.device);return;}
   if(focusedCase?.userData.display==='tv'&&selectedCase!==focusedCase){useTarget(focusedCase);return;}
   if(focusedCase?.userData.seat||focusedCase?.userData.device){useTarget(focusedCase);return;}
@@ -619,12 +618,13 @@ $('catalogDetails').onclick=()=>openDetail(catalogSelection);
 $('itemCount').textContent=ITEMS.length;$('enterBtn').onclick=enter;$('browseBtn').onclick=openCatalog;$('closeCatalog').onclick=closeCatalog;$('closeDetail').onclick=()=>closeDetail();$('searchInput').oninput=renderCatalog;$('touchInspect').onclick=inspect;
 renderFilters();
 canvas.addEventListener('pointermove',event=>{
-  if(event.pointerType==='mouse'){hoverPoint.set(event.clientX,event.clientY);hasPointer=true;}
+  if(event.pointerType==='mouse'&&!mouseLook.enabled){hoverPoint.set(event.clientX,event.clientY);hasPointer=true;}
 });
 canvas.addEventListener('pointerleave',()=>{hasPointer=false;});
 canvas.addEventListener('click',event=>{
   if(!active||uiOpen)return;
-  useTarget(pickStackAt(event.clientX,event.clientY));
+  const target=mouseLook.enabled?pickStackAt(innerWidth/2,innerHeight/2):pickStackAt(event.clientX,event.clientY);
+  useTarget(target);
 });
 document.addEventListener('keydown',event=>{
   if($('mapDialog').open||$('arcadeGame').open||$('liftDialog').open||elevator.riding)return;
@@ -660,6 +660,9 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Tab'&&mouseLook.enabled&&!mobile){
     event.preventDefault();keys.clear();mouseLook.free();$('mapBtn').focus({preventScroll:true});return;
   }
+  if(event.code==='Space'&&!mobile&&mouseLook.enabled&&!event.repeat&&!seated&&jumpHeight===0){
+    jumpVelocity=4.6;
+  }
   keys.add(event.code);
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
   if(event.code==='KeyB'){event.preventDefault();openCatalog();}
@@ -689,12 +692,15 @@ function tryMove(x,z){
   camera.position.x=x;camera.position.z=z;ground=h;
 }
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let stride=0,eyeOffset=0;
+let stride=0,eyeOffset=0,stanceDrop=0,jumpHeight=0,jumpVelocity=0;
+function resetStance(){stanceDrop=jumpHeight=jumpVelocity=eyeOffset=0;}
 function updateMovement(dt){
   if(seated)return;
   const forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))+joystick.y;
   const right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+joystick.x;
-  const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?6.2:3.5;
+  const crouching=!mobile&&(keys.has('ControlLeft')||keys.has('ControlRight')||keys.has('KeyC'));
+  const walking=keys.has('ShiftLeft')||keys.has('ShiftRight');
+  const speed=mobile?3.5:crouching?1.6:walking?2.25:4.9;
   const distance=speed*dt/Math.max(1,Math.hypot(forward,right));
   const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*distance;
   const dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*distance;
@@ -708,7 +714,13 @@ function updateMovement(dt){
   stride+=travelled*5;
   const targetOffset=travelled>.001&&!reducedMotion.matches?Math.sin(stride)*.022:0;
   eyeOffset+=(targetOffset-eyeOffset)*(1-Math.exp(-16*dt));
-  camera.position.y=ground+1.62+eyeOffset;
+  stanceDrop+=((crouching ? .52 : 0)-stanceDrop)*(1-Math.exp(-18*dt));
+  if(jumpVelocity||jumpHeight){
+    const gravity=21;
+    jumpHeight=Math.max(0,jumpHeight+jumpVelocity*dt-gravity*dt*dt/2);
+    jumpVelocity=jumpHeight>0?jumpVelocity-gravity*dt:0;
+  }
+  camera.position.y=ground+1.62-stanceDrop+jumpHeight+eyeOffset;
   refreshFloor();
 }
 function pickStackAt(clientX,clientY){
@@ -743,9 +755,9 @@ function updateFocus(){
   if(inside(lift,camera.position.x,camera.position.z)){
     focusedCase=null;canvas.style.cursor='';outline(hoverFrame,null);selectCase(null);prompt.classList.add('hidden');return;
   }
-  focusedCase=mobile?pickStackAt(innerWidth/2,innerHeight/2):hasPointer?pickStackAt(hoverPoint.x,hoverPoint.y):null;
+  focusedCase=mobile||mouseLook.enabled?pickStackAt(innerWidth/2,innerHeight/2):hasPointer?pickStackAt(hoverPoint.x,hoverPoint.y):null;
   outline(hoverFrame,focusedCase===selectedCase?null:focusedCase);
-  canvas.style.cursor=focusedCase?'pointer':'';
+  canvas.style.cursor=focusedCase&&!mouseLook.enabled?'pointer':'';
   if(selectedCase){
     const display=selectedCase.userData.display;
     const data=selectedCase.userData,room=roomAt(level,camera.position.x,camera.position.z)?.id;
@@ -804,13 +816,13 @@ function updateFocus(){
 const liftDialog=$('liftDialog'),liftAction=$('liftAction'),liftMessage=$('liftMessage');
 function openLift(){
   if(uiOpen||!active||elevator.riding||!elevator.enclosed(camera.position.x,camera.position.z)||!elevator.available(level))return;
-  uiOpen=true;keys.clear();mouseLook.resetMotion();
+  uiOpen=true;keys.clear();mouseLook.suspend();
   for(const b of liftDialog.querySelectorAll('[data-floor]'))b.disabled=Number(b.dataset.floor)===level;
   liftDialog.showModal();
 }
 liftAction.onclick=openLift;
 $('closeLift').onclick=()=>liftDialog.close();
-liftDialog.addEventListener('close',()=>{uiOpen=false;keys.clear();mouseLook.resetMotion();});
+liftDialog.addEventListener('close',()=>{uiOpen=false;keys.clear();mouseLook.resume();});
 for(const b of liftDialog.querySelectorAll('[data-floor]')){
   b.onclick=()=>{
     const target=Number(b.dataset.floor);
@@ -897,11 +909,11 @@ function drawMap(){
   $('levelOne').setAttribute('aria-pressed',String(mapLevel===1));$('levelTwo').setAttribute('aria-pressed',String(mapLevel===2));$('levelThree').setAttribute('aria-pressed',String(mapLevel===3));
 }
 function openMap(){
-  if(uiOpen||elevator.riding)return;uiOpen=true;keys.clear();mouseLook.resetMotion();mapLevel=level;drawMap();mapDialog.showModal();
+  if(uiOpen||elevator.riding)return;uiOpen=true;keys.clear();mouseLook.suspend();mapLevel=level;drawMap();mapDialog.showModal();
 }
 $('mapBtn').onclick=openMap;$('closeMap').onclick=()=>mapDialog.close();
 $('levelOne').onclick=()=>{mapLevel=1;drawMap();};$('levelTwo').onclick=()=>{mapLevel=2;drawMap();};$('levelThree').onclick=()=>{mapLevel=3;drawMap();};
-mapDialog.addEventListener('close',()=>{uiOpen=false;mouseLook.resetMotion();});
+mapDialog.addEventListener('close',()=>{uiOpen=false;mouseLook.resume();});
 function dismissCatalog(){if(!catalogPanel.classList.contains('hidden')){closeCatalog();$('browseBtn').focus({preventScroll:true});}}
 enableMenuDrawer(catalogPanel,()=>drawer.compact,dismissCatalog);
 enableMenuDrawer(mapDialog,()=>drawer.compact,()=>{if(mapDialog.open)mapDialog.close();});
